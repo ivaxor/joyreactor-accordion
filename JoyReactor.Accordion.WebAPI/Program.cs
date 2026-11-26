@@ -59,6 +59,12 @@ builder.Services
     .AddHttpClient<IBandCampApiClient, BandCampApiClient>(httpClient =>
     {
         httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
+        httpClient.Timeout = TimeSpan.FromSeconds(10);
+        httpClient.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
     });
 builder.Services
     .AddHttpClient<ISoundCloudApiClient, SoundCloudApiClient>(httpClient =>
@@ -82,7 +88,6 @@ builder.Services.AddScoped<IPostParser, PostParser>();
 builder.Services.AddSingleton<IMediaReducer, MediaReducer>();
 builder.Services.AddSingleton<IOnnxVectorConverter, OnnxVectorConverter>();
 builder.Services.AddSingleton<IChangedPostClient, ChangedPostClient>();
-builder.Services.AddSingleton<IBandCampApiClient, BandCampApiClient>();
 builder.Services.AddSingleton<ISoundCloudApiClient, SoundCloudApiClient>();
 
 builder.Services.AddHostedService<PostPictureCreatedCatchUp>();

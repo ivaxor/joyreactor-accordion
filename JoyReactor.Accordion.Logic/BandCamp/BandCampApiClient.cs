@@ -13,11 +13,11 @@ public partial class BandCampApiClient(HttpClient httpClient)
 
     public async Task<BandCampInfoResponse?> GetInfoAsync(string url, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        using var response = await httpClient.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !IsAllowedUri(uri))
             return null;
 
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         var html = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -28,6 +28,18 @@ public partial class BandCampApiClient(HttpClient httpClient)
 
         var bcPagePropertiesJson = WebUtility.HtmlDecode(bcPagePropertiesMatch.Groups[1].Value);
         return JsonSerializer.Deserialize<BandCampInfoResponse>(bcPagePropertiesJson) ?? throw new NullReferenceException();
+    }
+
+    private static bool IsAllowedUri(Uri uri)
+    {
+        const string BandCampHost = "bandcamp.com";
+
+        if (uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort || !string.IsNullOrEmpty(uri.UserInfo))
+            return false;
+
+        var host = uri.IdnHost;
+        return host.Equals(BandCampHost, StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith($".{BandCampHost}", StringComparison.OrdinalIgnoreCase);
     }
 }
 
