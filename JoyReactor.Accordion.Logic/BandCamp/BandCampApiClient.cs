@@ -18,7 +18,8 @@ public partial class BandCampApiClient(HttpClient httpClient)
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         using var response = await httpClient.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+            return null;
 
         var html = await response.Content.ReadAsStringAsync(cancellationToken);
 
