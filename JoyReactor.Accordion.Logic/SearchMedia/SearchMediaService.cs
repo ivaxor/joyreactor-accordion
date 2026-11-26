@@ -23,6 +23,7 @@ public class SearchMediaService(
     : ISearchMediaService
 {
     public const int FileSizeLimit = 100 * 1024 * 1024;
+    protected const int MemoryBufferThreshold = 1024 * 1024;
 
     protected static readonly FrozenSet<string> AllowedMimeTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -82,8 +83,7 @@ public class SearchMediaService(
                 return Result.Fail(new Error("Media type is not allowed"));
 
             await using var stream = await downloadResponse.Content.ReadAsStreamAsync(cancellationToken);
-            var scores = await SearchAsync(mediaType, stream, limit, threshold, cancellationToken);
-            return Result.Ok(scores);
+            return await SearchAsync(mediaType, stream, limit, threshold, cancellationToken);
         }
         catch (HttpRequestException exception)
         {
@@ -106,18 +106,25 @@ public class SearchMediaService(
         if (!AllowedExtensions.Contains(mediaExtension))
             return Result.Fail(new Error("Media extension type is not allowed"));
 
-        return Result.Ok(await SearchAsync(contentType, stream, limit, threshold, cancellationToken));
+        return await SearchAsync(contentType, stream, limit, threshold, cancellationToken);
     }
 
-    protected async Task<PictureScoredPoint[]> SearchAsync(
+    protected async Task<Result<PictureScoredPoint[]>> SearchAsync(
         string mimeType,
         Stream stream,
         int limit,
         float threshold,
         CancellationToken cancellationToken)
     {
-        await using var bufferedStream = new FileBufferingReadStream(stream, FileSizeLimit);
-        await bufferedStream.DrainAsync(cancellationToken);
+        await using var bufferedStream = new FileBufferingReadStream(stream, MemoryBufferThreshold, FileSizeLimit, Path.GetTempPath);
+        try
+        {
+            await bufferedStream.DrainAsync(cancellationToken);
+        }
+        catch (IOException exception) when (exception.Message.Contains("limit exceeded", StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Fail(new Error("Media size is too big").CausedBy(exception));
+        }
         bufferedStream.Position = 0;
 
         using var processedImage = await mediaReducer.ReduceAsync(mimeType, bufferedStream, cancellationToken);

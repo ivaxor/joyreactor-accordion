@@ -1,17 +1,22 @@
 ﻿using JoyReactor.Accordion.Logic.Media;
 using JoyReactor.Accordion.Logic.Onnx;
+using JoyReactor.Accordion.Logic.SearchMedia;
 using JoyReactor.Accordion.Tests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Moq;
 using Qdrant.Client;
 using Qdrant.Client.Grpc;
+using System.Net.Mime;
 
 namespace JoyReactor.Accordion.Tests;
 
 [TestClass]
 public sealed class SearchMediaServiceTests
 {
+    protected readonly int Limit = 3;
+    protected readonly float ScoreThreshold = 0.9f;
+
     protected IHost Host { get; set; }
     protected TestDependencyProvider DependencyProvider { get; set; }
 
@@ -42,7 +47,7 @@ public sealed class SearchMediaServiceTests
     [DataRow("https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png")]
     public async Task DownloadAndSearchAsync_Downloads(string url)
     {
-        var result = await DependencyProvider.SearchMediaService.DownloadAndSearchAsync(new Uri(url), 3, 0.9f, default);
+        var result = await DependencyProvider.SearchMediaService.DownloadAndSearchAsync(new Uri(url), Limit, ScoreThreshold, default);
 
         Assert.IsTrue(result.IsSuccess, string.Join("; ", result.Errors.Select(e => e.Message)));
     }
@@ -54,7 +59,7 @@ public sealed class SearchMediaServiceTests
     [DataRow("https://localtest.me/image.png")]
     public async Task DownloadAndSearchAsync_Fails(string url)
     {
-        var result = await DependencyProvider.SearchMediaService.DownloadAndSearchAsync(new Uri(url), 3, 0.9f, default);
+        var result = await DependencyProvider.SearchMediaService.DownloadAndSearchAsync(new Uri(url), Limit, ScoreThreshold, default);
 
         Assert.IsTrue(result.IsFailed);
     }
@@ -67,7 +72,18 @@ public sealed class SearchMediaServiceTests
     {
         using var stream = new MemoryStream([1, 2, 3]);
 
-        var result = await DependencyProvider.SearchMediaService.UploadAndSearchAsync("image/jpeg", fileName, stream, 5, 0.95f, default);
+        var result = await DependencyProvider.SearchMediaService.UploadAndSearchAsync(MediaTypeNames.Image.Jpeg, fileName, stream, Limit, ScoreThreshold, default);
+
+        Assert.IsTrue(result.IsFailed);
+    }
+
+    [TestMethod]
+    public async Task UploadAndSearchAsync_TooLarge_Fails()
+    {
+        var fileName = "picture.jpg";
+        using var stream = new MemoryStream(new byte[SearchMediaService.FileSizeLimit + 1]);
+
+        var result = await DependencyProvider.SearchMediaService.UploadAndSearchAsync(MediaTypeNames.Image.Jpeg, fileName, stream, Limit, ScoreThreshold, default);
 
         Assert.IsTrue(result.IsFailed);
     }

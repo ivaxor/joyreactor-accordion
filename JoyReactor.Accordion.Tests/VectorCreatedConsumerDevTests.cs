@@ -28,7 +28,9 @@ public class VectorCreatedConsumerDevTests
         Host.Dispose();
     }
 
+#if !DEBUG
     [TestMethod]
+#endif
     public async Task CreateVotesAsync()
     {
         var sqlDatabaseContext = DependencyProvider.SqlDatabaseContext;
@@ -51,7 +53,9 @@ public class VectorCreatedConsumerDevTests
         await transaction.RollbackAsync();
     }
 
+#if !DEBUG
     [TestMethod]
+#endif
     public async Task GetVoteToCloseUpAsync()
     {
         var sqlDatabaseContext = DependencyProvider.SqlDatabaseContext;
@@ -78,7 +82,9 @@ public class VectorCreatedConsumerDevTests
         await transaction.RollbackAsync();
     }
 
+#if !DEBUG
     [TestMethod]
+#endif
     public async Task CleanUpVotesAsync()
     {
         var differentPictureVoteCount = await DependencyProvider.SqlDatabaseContext.DuplicatePictureVotes
