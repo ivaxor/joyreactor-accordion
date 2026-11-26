@@ -1,5 +1,4 @@
 ﻿using JoyReactor.Accordion.Logic.ApiClient;
-using JoyReactor.Accordion.Logic.BandCamp;
 using JoyReactor.Accordion.Logic.Crawlers;
 using JoyReactor.Accordion.Logic.Database.Sql;
 using JoyReactor.Accordion.Logic.Media;
@@ -13,7 +12,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using SixLabors.ImageSharp;
-using System.Reflection;
 
 namespace JoyReactor.Accordion.Tests.Helpers;
 
@@ -23,31 +21,7 @@ public static class TestHostApplicationBuilder
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings() { EnvironmentName = "Development" });
 
-        var userAgent = $"JoyReactor.Accordion/{Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)} (Bot; +https://github.com/ivaxor/joyreactor-accordion)";
-
-        builder.Services.AddHttpClient();
-        builder.Services
-            .AddHttpClient<IMediaDownloader, MediaDownloader>(httpClient =>
-            {
-                httpClient.DefaultRequestHeaders.Add("Referer", "https://joyreactor.cc/");
-                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-            });
-        builder.Services
-            .AddHttpClient<IBandCampApiClient, BandCampApiClient>(httpClient =>
-            {
-                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-                httpClient.Timeout = TimeSpan.FromSeconds(10);
-                httpClient.MaxResponseContentBufferSize = 2 * 1024 * 1024;
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-            });
-        builder.Services
-            .AddHttpClient<ISoundCloudApiClient, SoundCloudApiClient>(httpClient =>
-            {
-                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-            });
+        HostApplicationBuilderExtensions.AddHttpClient(builder);
 
         var sqliteConnection = new SqliteConnection("DataSource=:memory:");
         builder.Services.AddDbContext<SqlDatabaseContext>(options =>
@@ -72,8 +46,6 @@ public static class TestHostApplicationBuilder
             options.MaxRetryAttempts = 10;
             options.RetryDelay = TimeSpan.FromSeconds(5);
         });
-
-        builder.Services.AddSingleton<IMediaDownloader, MediaDownloader>();
 
         builder.Services.AddSingleton<IApiClientProvider, ApiClientProvider>();
         builder.Services.AddSingleton<ITagClient, TagClient>();
@@ -104,32 +76,7 @@ public static class TestHostApplicationBuilder
                 .WriteTo.Debug();
         });
 
-        var userAgent = $"JoyReactor.Accordion/{Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)} (Bot; +https://github.com/ivaxor/joyreactor-accordion)";
-
-        builder.Services.AddHttpClient();
-        builder.Services
-            .AddHttpClient<IMediaDownloader, MediaDownloader>(httpClient =>
-            {
-                httpClient.DefaultRequestHeaders.Add("Referer", "https://joyreactor.cc/");
-                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-            });
-        builder.Services
-            .AddHttpClient<IBandCampApiClient, BandCampApiClient>(httpClient =>
-            {
-                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-                httpClient.Timeout = TimeSpan.FromSeconds(10);
-                httpClient.MaxResponseContentBufferSize = 2 * 1024 * 1024;
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-            });
-        builder.Services
-            .AddHttpClient<ISoundCloudApiClient, SoundCloudApiClient>(httpClient =>
-            {
-                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-            });
-
+        HostApplicationBuilderExtensions.AddHttpClient(builder);
         HostApplicationBuilderExtensions.AddOptionsFromConfiguration(builder);
         HostApplicationBuilderExtensions.AddDatabases(builder);
         HostApplicationBuilderExtensions.AddInferenceSession(builder);

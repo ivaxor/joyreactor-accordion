@@ -1,16 +1,13 @@
 ﻿using JoyReactor.Accordion.Logic.ApiClient;
-using JoyReactor.Accordion.Logic.BandCamp;
 using JoyReactor.Accordion.Logic.Crawlers;
 using JoyReactor.Accordion.Logic.Media;
 using JoyReactor.Accordion.Logic.Onnx;
 using JoyReactor.Accordion.Logic.Parsers;
-using JoyReactor.Accordion.Logic.SoundCloud;
 using JoyReactor.Accordion.WebAPI.Auth;
 using JoyReactor.Accordion.WebAPI.BackgroudServices.CatchUps;
 using JoyReactor.Accordion.WebAPI.BackgroudServices.Cron;
 using JoyReactor.Accordion.WebAPI.BackgroudServices.Publishers;
 using JoyReactor.Accordion.WebAPI.BackgroudServices.Temp;
-using JoyReactor.Accordion.WebAPI.Controllers;
 using JoyReactor.Accordion.WebAPI.Extensions;
 using JoyReactor.Accordion.WebAPI.Models;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -18,7 +15,6 @@ using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Serilog;
 using System.Collections.Frozen;
-using System.Reflection;
 using System.Text;
 using Telegram.Bot;
 
@@ -41,36 +37,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardLimit = 5;
 });
 
-var userAgent = $"JoyReactor.Accordion/{Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)} (Bot; +https://github.com/ivaxor/joyreactor-accordion)";
-
-builder.Services.AddHttpClient();
-builder.Services
-    .AddHttpClient<IMediaDownloader, MediaDownloader>(httpClient =>
-    {
-        httpClient.DefaultRequestHeaders.Add("Referer", "https://joyreactor.cc/");
-        httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-    });
-builder.Services
-    .AddHttpClient<SearchMediaController>(httpClient =>
-    {
-        httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-    });
-builder.Services
-    .AddHttpClient<IBandCampApiClient, BandCampApiClient>(httpClient =>
-    {
-        httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-        httpClient.Timeout = TimeSpan.FromSeconds(10);
-        httpClient.MaxResponseContentBufferSize = 2 * 1024 * 1024;
-    })
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-    });
-builder.Services
-    .AddHttpClient<ISoundCloudApiClient, SoundCloudApiClient>(httpClient =>
-    {
-        httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
-    });
+builder.AddHttpClient();
 
 builder.Services
     .AddHttpClient(nameof(TelegramBotClient))
@@ -88,7 +55,6 @@ builder.Services.AddScoped<IPostParser, PostParser>();
 builder.Services.AddSingleton<IMediaReducer, MediaReducer>();
 builder.Services.AddSingleton<IOnnxVectorConverter, OnnxVectorConverter>();
 builder.Services.AddSingleton<IChangedPostClient, ChangedPostClient>();
-builder.Services.AddSingleton<ISoundCloudApiClient, SoundCloudApiClient>();
 
 builder.Services.AddHostedService<PostPictureCreatedCatchUp>();
 builder.Services.AddHostedService<VectorCreatedCatchUp>();

@@ -7,6 +7,7 @@ using JoyReactor.Accordion.Logic.Database.Vector;
 using JoyReactor.Accordion.Logic.Media;
 using JoyReactor.Accordion.Logic.Onnx;
 using JoyReactor.Accordion.Logic.Parsers;
+using JoyReactor.Accordion.Logic.SearchMedia;
 using JoyReactor.Accordion.Logic.SoundCloud;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -40,6 +41,7 @@ public record TestDependencyProvider
     public IChangedPostClient ChangedPostClient => Scope.ServiceProvider.GetRequiredService<IChangedPostClient>();
     public IBandCampApiClient BandCampApiClient => Scope.ServiceProvider.GetRequiredService<IBandCampApiClient>();
     public ISoundCloudApiClient SoundCloudApiClient => Scope.ServiceProvider.GetRequiredService<ISoundCloudApiClient>();
+    public ISearchMediaService SearchMediaService => Scope.ServiceProvider.GetRequiredService<ISearchMediaService>();
 
     public IOptions<QdrantSettings> QdrantSettings => Scope.ServiceProvider.GetRequiredService<IOptions<QdrantSettings>>();
 

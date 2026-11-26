@@ -1,57 +1,19 @@
-﻿using JoyReactor.Accordion.Logic.Database.Vector;
+﻿using FluentResults;
 using JoyReactor.Accordion.Logic.Database.Vector.Entities;
-using JoyReactor.Accordion.Logic.Database.Vector.Extensions;
-using JoyReactor.Accordion.Logic.Media;
-using JoyReactor.Accordion.Logic.Onnx;
+using JoyReactor.Accordion.Logic.SearchMedia;
 using JoyReactor.Accordion.WebAPI.Models.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Options;
-using Qdrant.Client;
-using System.Collections.Frozen;
 using System.Net.Mime;
-using System.Runtime.CompilerServices;
 
 namespace JoyReactor.Accordion.WebAPI.Controllers;
 
 [Route("search/media")]
 [ApiController]
 [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
-public class SearchMediaController(
-    HttpClient httpClient,
-    IMediaReducer mediaReducer,
-    IOnnxVectorConverter onnxVectorConverter,
-    IQdrantClient qdrantClient,
-    IOptions<QdrantSettings> qdrantSettings,
-    ILogger<SearchMediaController> logger)
+public class SearchMediaController(ISearchMediaService searchMediaService)
     : ControllerBase
 {
-    protected const int FileSizeLimit = 100 * 1024 * 1024;
-    protected static readonly FrozenSet<string> AllowedMimeTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        MediaTypeNames.Image.Png,
-        MediaTypeNames.Image.Jpeg,
-        MediaTypeNames.Image.Gif,
-        MediaTypeNames.Image.Bmp,
-        MediaTypeNames.Image.Tiff,
-        "video/mp4",
-        "video/webm",
-        MediaTypeNames.Image.Webp,
-    }.ToFrozenSet();
-    protected static readonly FrozenSet<string> AllowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "png",
-        "jpeg",
-        "jpg",
-        "gif",
-        "bmp",
-        "tiff",
-        "mp4",
-        "webm",
-        "webp",
-    }.ToFrozenSet();
-
     [HttpPost("download")]
     [AllowAnonymous]
     [ProducesResponseType<PictureScoredPoint[]>(StatusCodes.Status200OK)]
@@ -60,44 +22,14 @@ public class SearchMediaController(
         [FromBody] SearchDownloadRequest request,
         CancellationToken cancellationToken = default)
     {
-        using var downloadRequest = new HttpRequestMessage(HttpMethod.Get, request.MediaUrl);
-        var pictureUri = new Uri(request.MediaUrl);
-
-        if (pictureUri.Host.EndsWith("reactor.cc", StringComparison.OrdinalIgnoreCase))
-            downloadRequest.Headers.Add("Referer", "https://reactor.cc");
-        else if (pictureUri.Host.EndsWith("joyreactor.cc", StringComparison.OrdinalIgnoreCase))
-            downloadRequest.Headers.Add("Referer", "https://joyreactor.cc");
-        else if (pictureUri.Host.EndsWith("joyreactor.com", StringComparison.OrdinalIgnoreCase))
-            downloadRequest.Headers.Add("Referer", "https://joyreactor.com");
-
-        var downloadResponse = await httpClient.SendAsync(downloadRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        if (!downloadResponse.IsSuccessStatusCode)
-        {
-            ModelState.AddModelError(nameof(request.MediaUrl), $"Failed to download file using provided url. Status code: {downloadResponse.StatusCode}");
-            return BadRequest(ModelState);
-        }
-
-        if (downloadResponse.Content.Headers.ContentLength >= FileSizeLimit)
-        {
-            ModelState.AddModelError(nameof(request.MediaUrl), $"Media size is too big. Max size is {FileSizeLimit} bytes");
-            return BadRequest(ModelState);
-        }
-
-        var mediaType = downloadResponse.Content.Headers.ContentType?.MediaType;
-        if (mediaType == null || !AllowedMimeTypes.Contains(mediaType))
-        {
-            ModelState.AddModelError(nameof(request.MediaUrl), "Media type is not allowed");
-            return BadRequest(ModelState);
-        }
-
-        await using var stream = await downloadResponse.Content.ReadAsStreamAsync(cancellationToken);
-        var results = await SearchAsync(mediaType, stream, request.Limit, request.Threshold, cancellationToken).ToArrayAsync(cancellationToken);
-        return Ok(results);
+        var uri = new Uri(request.MediaUrl, UriKind.Absolute);
+        var result = await searchMediaService.DownloadAndSearchAsync(uri, request.Limit, request.Threshold, cancellationToken);
+        return ToActionResult(result, nameof(request.MediaUrl));
     }
 
     [HttpPost("upload")]
     [AllowAnonymous]
-    [RequestSizeLimit(FileSizeLimit)]
+    [RequestSizeLimit(SearchMediaService.FileSizeLimit)]
     [Consumes(MediaTypeNames.Multipart.FormData)]
     [ProducesResponseType<PictureScoredPoint[]>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -106,51 +38,19 @@ public class SearchMediaController(
         [FromForm] SearchUploadRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (!AllowedMimeTypes.Contains(request.Media.ContentType))
-        {
-            ModelState.AddModelError(nameof(request.Media), "Media type is not allowed");
-            return BadRequest(ModelState);
-        }
-
-        var mediaExtension = Path.GetExtension(request.Media.FileName).TrimStart('.');
-        if (!AllowedExtensions.Contains(mediaExtension))
-        {
-            ModelState.AddModelError(nameof(request.Media), "Media extension type is not allowed");
-            return BadRequest(ModelState);
-        }
-
         await using var stream = request.Media.OpenReadStream();
-        var results = await SearchAsync(request.Media.ContentType, stream, request.Limit, request.Threshold, cancellationToken).ToArrayAsync(cancellationToken);
-        return Ok(results);
+        var result = await searchMediaService.UploadAndSearchAsync(request.Media.ContentType, request.Media.FileName, stream, request.Limit, request.Threshold, cancellationToken);
+        return ToActionResult(result, nameof(request.Media));
     }
 
-    protected async IAsyncEnumerable<PictureScoredPoint> SearchAsync(
-        string mimeType,
-        Stream stream,
-        int limit,
-        float threshold,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected IActionResult ToActionResult<T>(Result<T[]> result, string key)
     {
-        await using var boundedStream = new FileBufferingReadStream(stream, FileSizeLimit);
-        await boundedStream.DrainAsync(cancellationToken);
-        boundedStream.Position = 0;
+        if (result.IsSuccess)
+            return Ok(result.Value);
 
-        using var processedImage = await mediaReducer.ReduceAsync(mimeType, boundedStream, cancellationToken);
-        var vector = await onnxVectorConverter.ConvertAsync(processedImage);
-        var results = await qdrantClient.SearchAsync(qdrantSettings.Value.CollectionName, limit, threshold, vector, cancellationToken);
+        foreach (var error in result.Errors)
+            ModelState.AddModelError(key, error.Message);
 
-        var groupedResults = results.GroupBy(g => g.PostAttributeId).ToArray();
-        foreach (var groupedResult in groupedResults)
-        {
-            if (groupedResult.Count() > 1)
-            {
-                var postIds = groupedResult.Select(r => r.PostId);
-                var postAttributeIds = groupedResult.Select(r => r.PostAttributeId);
-
-                logger.LogWarning("Duplicates found in result search. PostIds: {PostIds}. PostAttributeIds: {PostAttributeId}.", postIds, postAttributeIds);
-            }
-
-            yield return groupedResult.First();
-        }
+        return BadRequest(ModelState);
     }
 }

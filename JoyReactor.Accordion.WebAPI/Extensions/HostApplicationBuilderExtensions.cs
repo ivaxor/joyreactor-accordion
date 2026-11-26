@@ -2,13 +2,17 @@
 using Elastic.Ingest.Elasticsearch.DataStreams;
 using Elastic.Serilog.Sinks;
 using JoyReactor.Accordion.Logic.ApiClient;
+using JoyReactor.Accordion.Logic.BandCamp;
 using JoyReactor.Accordion.Logic.Database.Sql;
 using JoyReactor.Accordion.Logic.Database.Vector;
 using JoyReactor.Accordion.Logic.Media;
 using JoyReactor.Accordion.Logic.Onnx;
+using JoyReactor.Accordion.Logic.SearchMedia;
+using JoyReactor.Accordion.Logic.SoundCloud;
 using JoyReactor.Accordion.WebAPI.Auth;
 using JoyReactor.Accordion.WebAPI.Consumers;
 using JoyReactor.Accordion.WebAPI.HealthChecks;
+using JoyReactor.Accordion.WebAPI.Http;
 using JoyReactor.Accordion.WebAPI.Models;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +22,7 @@ using Qdrant.Client;
 using Qdrant.Client.Grpc;
 using RabbitMQ.Client;
 using Serilog;
+using System.Reflection;
 using System.Threading.RateLimiting;
 
 namespace JoyReactor.Accordion.WebAPI.Extensions;
@@ -47,6 +52,51 @@ public static class HostApplicationBuilderExtensions
             if (context.HostingEnvironment.IsDevelopment())
                 configuration.WriteTo.Debug();
         });
+    }
+
+    public static void AddHttpClient(this IHostApplicationBuilder builder)
+    {
+        var userAgent = $"JoyReactor.Accordion/{Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)} (Bot; +https://github.com/ivaxor/joyreactor-accordion)";
+
+        builder.Services.AddHttpClient();
+
+        builder.Services
+            .AddHttpClient<IMediaDownloader, MediaDownloader>(httpClient =>
+            {
+                httpClient.DefaultRequestHeaders.Add("Referer", "https://joyreactor.cc/");
+                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            });
+
+        builder.Services
+            .AddHttpClient<IBandCampApiClient, BandCampApiClient>(httpClient =>
+            {
+                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
+                httpClient.Timeout = TimeSpan.FromSeconds(10);
+                httpClient.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+            });
+
+        builder.Services
+            .AddHttpClient<ISoundCloudApiClient, SoundCloudApiClient>(httpClient =>
+            {
+                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            });
+
+        builder.Services
+            .AddHttpClient<ISearchMediaService, SearchMediaService>(httpClient =>
+            {
+                httpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
+                httpClient.Timeout = TimeSpan.FromSeconds(30);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseProxy = false,
+                ConnectCallback = PublicNetworkConnectCallback.ConnectAsync,
+            });
     }
 
     public static void AddOptionsFromConfiguration(this IHostApplicationBuilder builder)
