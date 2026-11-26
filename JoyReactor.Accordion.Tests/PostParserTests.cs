@@ -17,6 +17,7 @@ public sealed class PostParserTests
     {
         Host = TestHostApplicationBuilder.CreateInMemory().Build();
         DependencyProvider = new TestDependencyProvider(Host.Services);
+        await DependencyProvider.SqlDatabaseContext.Database.EnsureCreatedAsync();
     }
 
     [TestCleanup]

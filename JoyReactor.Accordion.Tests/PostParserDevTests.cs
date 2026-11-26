@@ -25,12 +25,14 @@ public sealed class PostParserDevTests
         Host.Dispose();
     }
 
+#if !DEBUG
     [TestMethod]
-    // BandCamp [DataRow(4213169)]
-    // Coub [DataRow(648193)]
-    // SoundCloud [DataRow(5028161)]
-    // Vimeo [DataRow(136679)]
-    // YouTube [DataRow(214764)]
+    [DataRow(4213169)] // BandCamp
+    [DataRow(648193)] // Coub
+    [DataRow(5028161)] // SoundCloud
+    [DataRow(136679)] // Vimeo
+    [DataRow(214764)] // YouTube
+#endif
     public async Task CrawlAndParseByPostIdAsync(int postId)
     {
         var post = await DependencyProvider.PostClient.GetAsync(DependencyProvider.Api, postId, default);
