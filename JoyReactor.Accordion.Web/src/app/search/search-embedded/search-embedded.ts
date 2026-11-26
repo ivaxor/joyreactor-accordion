@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SearchEmbeddedRequest, SearchEmbeddedType } from '../../../services/search-embedded-service/search-embedded-request';
 import { SearchEmbeddedService } from '../../../services/search-embedded-service/search-embedded-service';
@@ -9,6 +9,7 @@ import { catchError, EMPTY, tap } from 'rxjs';
   selector: 'app-search-embedded',
   imports: [CommonModule, FormsModule],
   templateUrl: './search-embedded.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-embedded.scss',
 })
 export class SearchEmbedded implements OnInit, OnDestroy {

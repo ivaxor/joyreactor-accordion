@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SearchEmbeddedHistoryInfo } from '../search-embedded-history-info/search-embedded-history-info';
 import { SearchEmbeddedHistoryService } from '../../../services/search-embedded-history-service/search-embedded-history-service';
 import { SearchEmbeddedHistoryRecord } from '../../../services/search-embedded-history-service/search-embedded-history-record';
@@ -7,6 +7,7 @@ import { SearchEmbeddedHistoryRecord } from '../../../services/search-embedded-h
   selector: 'app-search-embedded-history',
   imports: [SearchEmbeddedHistoryInfo],
   templateUrl: './search-embedded-history.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-embedded-history.scss',
 })
 export class SearchEmbeddedHistory implements OnInit {

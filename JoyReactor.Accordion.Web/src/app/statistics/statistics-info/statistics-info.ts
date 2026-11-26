@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { StatisticsService } from '../../../services/statistics-service/statistics-service';
 import { StatisticsResponse } from '../../../services/statistics-service/statistics-response';
 
@@ -6,6 +6,7 @@ import { StatisticsResponse } from '../../../services/statistics-service/statist
   selector: 'app-statistics-info',
   imports: [],
   templateUrl: './statistics-info.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './statistics-info.scss',
 })
 export class StatisticsInfo implements OnInit {

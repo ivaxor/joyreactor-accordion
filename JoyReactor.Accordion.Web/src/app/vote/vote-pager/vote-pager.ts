@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { VoteService } from '../../../services/vote-service/vote-service';
 import { VoteResponse } from '../../../services/vote-service/vote-response';
 import { JoyReactorMediaMetadataService } from '../../../services/joyreactor-media-metadata-service/joyreactor-media-metadata-service';
@@ -10,6 +10,7 @@ import { DatePipe } from '@angular/common';
   selector: 'app-vote-pager',
   imports: [DatePipe],
   templateUrl: './vote-pager.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './vote-pager.scss',
 })
 export class VotePager implements OnInit {

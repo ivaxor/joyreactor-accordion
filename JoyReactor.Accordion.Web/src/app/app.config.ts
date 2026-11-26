@@ -1,7 +1,7 @@
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { ConfigService } from '../services/config-service/config-service';
 import { HealthCheckService } from '../services/healthcheck-service/healthcheck-service';
 import { NgcCookieConsentConfig, NgcCookieConsentService, provideNgcCookieConsent } from 'ngx-cookieconsent';
@@ -49,7 +49,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(),
+    provideHttpClient(withXhr()),
     provideAppInitializer((configService = inject(ConfigService)) => configService.initialize()),
     provideAppInitializer((healthcheckService = inject(HealthCheckService)) => healthcheckService.initialize()),
   ]

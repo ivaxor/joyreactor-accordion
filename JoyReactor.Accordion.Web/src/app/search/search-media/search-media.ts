@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, inject, Output, signal, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, inject, Output, signal, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BytesPipe } from '../../../pipes/bytes-pipe';
 import { SearchMediaService } from '../../../services/search-media-service/search-media-service';
@@ -10,6 +10,7 @@ import { catchError, concatMap, EMPTY, finalize, from, map, of, switchMap, tap, 
   selector: 'app-search-media',
   imports: [CommonModule, ReactiveFormsModule, BytesPipe],
   templateUrl: './search-media.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-media.scss',
 })
 export class SearchMedia {

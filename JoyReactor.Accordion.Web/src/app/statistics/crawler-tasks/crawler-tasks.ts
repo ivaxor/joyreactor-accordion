@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CrawlerTaskInfo } from '../crawler-task-info/crawler-task-info';
 import { CrawlerTaskResponse } from '../../../services/crawler-task-service/crawler-task-response';
 import { CrawlerTaskService } from '../../../services/crawler-task-service/crawler-task-service';
@@ -7,6 +7,7 @@ import { CrawlerTaskService } from '../../../services/crawler-task-service/crawl
   selector: 'app-crawler-tasks',
   imports: [CrawlerTaskInfo],
   templateUrl: './crawler-tasks.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './crawler-tasks.scss',
 })
 export class CrawlerTasks implements OnInit {

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { VoteResponse } from '../../../services/vote-service/vote-response';
 import { JoyReactorMediaMetadataService } from '../../../services/joyreactor-media-metadata-service/joyreactor-media-metadata-service';
 import { VoteService } from '../../../services/vote-service/vote-service';
@@ -7,6 +7,7 @@ import { VoteService } from '../../../services/vote-service/vote-service';
   selector: 'app-vote-compare',
   imports: [],
   templateUrl: './vote-compare.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './vote-compare.scss',
 })
 export class VoteCompare implements OnInit {

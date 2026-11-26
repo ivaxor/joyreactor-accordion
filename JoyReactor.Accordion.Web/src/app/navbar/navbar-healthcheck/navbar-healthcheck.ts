@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HealthCheckService } from '../../../services/healthcheck-service/healthcheck-service';
 import { HealthCheckResult } from '../../../services/healthcheck-service/healthcheck-result';
 import { filter } from 'rxjs';
@@ -7,6 +7,7 @@ import { filter } from 'rxjs';
   selector: 'app-navbar-healthcheck',
   imports: [],
   templateUrl: './navbar-healthcheck.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './navbar-healthcheck.scss',
 })
 export class NavbarHealthCheck {

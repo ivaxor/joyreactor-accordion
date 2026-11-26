@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { SearchEmbeddedHistoryRecord } from '../../../services/search-embedded-history-service/search-embedded-history-record';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -8,6 +8,7 @@ import { JoyReactorMediaMetadataService } from '../../../services/joyreactor-med
   selector: 'app-search-embedded-history-info',
   imports: [DatePipe],
   templateUrl: './search-embedded-history-info.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-embedded-history-info.scss',
 })
 export class SearchEmbeddedHistoryInfo implements OnChanges {

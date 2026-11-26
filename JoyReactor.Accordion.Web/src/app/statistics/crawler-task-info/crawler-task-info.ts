@@ -1,10 +1,11 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { CrawlerTaskResponse } from '../../../services/crawler-task-service/crawler-task-response';
 
 @Component({
   selector: 'app-crawler-task-info',
   imports: [],
   templateUrl: './crawler-task-info.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './crawler-task-info.scss',
 })
 export class CrawlerTaskInfo implements OnChanges {

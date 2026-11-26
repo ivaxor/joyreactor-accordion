@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { SearchMediaHistoryRecord } from '../../../services/search-media-history-service/search-media-history-record';
 import { SearchMediaResponse } from '../../../services/search-media-service/search-media-response';
 import { DatePipe } from '@angular/common';
@@ -8,6 +8,7 @@ import { SearchMediaHistoryService } from '../../../services/search-media-histor
   selector: 'app-search-media-history-info',
   imports: [DatePipe],
   templateUrl: './search-media-history-info.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-media-history-info.scss',
 })
 export class SearchMediaHistoryInfo implements OnChanges {

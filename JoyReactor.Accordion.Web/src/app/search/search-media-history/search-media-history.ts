@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SearchMediaHistoryService } from '../../../services/search-media-history-service/search-media-history-service';
 import { SearchMediaHistoryRecord } from '../../../services/search-media-history-service/search-media-history-record';
 import { SearchMediaHistoryInfo } from '../search-media-history-info/search-media-history-info';
@@ -7,6 +7,7 @@ import { SearchMediaHistoryInfo } from '../search-media-history-info/search-medi
   selector: 'app-search-media-history',
   imports: [SearchMediaHistoryInfo],
   templateUrl: './search-media-history.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-media-history.scss',
 })
 export class SearchMediaHistory implements OnInit {
