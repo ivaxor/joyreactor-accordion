@@ -14,8 +14,8 @@ namespace JoyReactor.Accordion.Tests;
 [TestClass]
 public sealed class SearchMediaServiceTests
 {
-    protected readonly int Limit = 3;
-    protected readonly float ScoreThreshold = 0.9f;
+    protected const int Limit = 3;
+    protected const float ScoreThreshold = 0.9f;
 
     protected IHost Host { get; set; }
     protected TestDependencyProvider DependencyProvider { get; set; }
@@ -45,6 +45,8 @@ public sealed class SearchMediaServiceTests
 
     [TestMethod]
     [DataRow("https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png")]
+    [DataRow("https://img2.joyreactor.cc/pics/post/the-dark-harmony-wallpaper-foto-4.jpeg")]
+    [DataRow("https://img10.joyreactor.cc/pics/post/Anime-%D1%84%D1%8D%D0%BD%D0%B4%D0%BE%D0%BC%D1%8B-Bocchi-the-Rock!-7795088.jpeg")]    
     public async Task DownloadAndSearchAsync_Downloads(string url)
     {
         var result = await DependencyProvider.SearchMediaService.DownloadAndSearchAsync(new Uri(url), Limit, ScoreThreshold, default);
@@ -57,6 +59,7 @@ public sealed class SearchMediaServiceTests
     [DataRow("https://google.com/")]
     [DataRow("https://localhost/image.png")]
     [DataRow("https://localtest.me/image.png")]
+    [DataRow("https://joyreactor.cc/post/22")]
     public async Task DownloadAndSearchAsync_Fails(string url)
     {
         var result = await DependencyProvider.SearchMediaService.DownloadAndSearchAsync(new Uri(url), Limit, ScoreThreshold, default);
