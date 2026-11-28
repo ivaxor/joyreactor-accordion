@@ -7,9 +7,9 @@
     <span i18n>Найти</span>
   </button>
 
-  @for (item of isDuplicates(); track $index) {
+  @for (emoji of isDuplicates(); track $index) {
   <div class="fall-css-animation" [style.animation-delay]="$index * 0.2 + 's'">
-    🪗
+    {{emoji}}
   </div>
   }
 </div>

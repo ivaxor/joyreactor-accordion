@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, i
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BytesPipe } from '../../../pipes/bytes-pipe';
 import { SearchMediaService } from '../../../services/search-media-service/search-media-service';
+import { SearchAnimationEmojiService } from '../../../services/search-animation-emoji-service/search-animation-emoji-service';
 import { isIP } from 'is-ip';
 import { catchError, concatMap, EMPTY, finalize, from, map, of, switchMap, tap, throwError, timer } from 'rxjs';
 
@@ -17,6 +18,7 @@ export class SearchMedia {
   private formBuilder = inject(FormBuilder);
   private changeDetector = inject(ChangeDetectorRef);
   private searchMediaService = inject(SearchMediaService);
+  private searchAnimationEmojiService = inject(SearchAnimationEmojiService);
 
   @Output() onFileSelected = new EventEmitter<File>();
   @ViewChild("filesInput", { read: ElementRef }) filesInput!: ElementRef<HTMLInputElement>;
@@ -25,7 +27,7 @@ export class SearchMedia {
   allowedTypes: string[] = ['image/png', 'image/jpeg', 'image/gif', 'image/bmp', 'image/tiff', 'video/mp4', 'video/webm', 'image/webp'];
   isDragging: boolean = false;
   searching: boolean = false;
-  isDuplicates = signal<number[]>([]);
+  isDuplicates = signal<string[]>([]);
   errorMessage = signal<string>('');
 
   searchForm = this.formBuilder.group({
@@ -140,6 +142,8 @@ export class SearchMedia {
   }
 
   searchUpload(threshold: number): void {
+    const animationEmojis = this.searchAnimationEmojiService.getEmojis();
+
     this.errorMessage.set('');
     this.searching = true;
 
@@ -153,7 +157,7 @@ export class SearchMedia {
             if (response.length === 0)
               return of(response);
 
-            this.isDuplicates.set([...response.map((_, i) => i)]);
+            this.isDuplicates.set(response.map((_, i) => animationEmojis[i % animationEmojis.length]));
             return timer(2500 * response.length).pipe(map(() => response));
           }),
           catchError(error => {
@@ -171,6 +175,8 @@ export class SearchMedia {
   }
 
   searchDownload(threshold: number): void {
+    const animationEmojis = this.searchAnimationEmojiService.getEmojis();
+
     this.errorMessage.set('');
     this.searching = true;
 
@@ -184,7 +190,7 @@ export class SearchMedia {
             if (response.length === 0)
               return of(response);
 
-            this.isDuplicates.set([...response.map((_, i) => i)]);
+            this.isDuplicates.set(response.map((_, i) => animationEmojis[i % animationEmojis.length]));
             return timer(2500 * response.length).pipe(map(() => response));
           }),
           catchError(error => {

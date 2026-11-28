@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, computed, inject, OnDestroy, OnInit, sign
 import { FormsModule } from '@angular/forms';
 import { SearchEmbeddedRequest, SearchEmbeddedType } from '../../../services/search-embedded-service/search-embedded-request';
 import { SearchEmbeddedService } from '../../../services/search-embedded-service/search-embedded-service';
+import { SearchAnimationEmojiService } from '../../../services/search-animation-emoji-service/search-animation-emoji-service';
 import { catchError, EMPTY, tap } from 'rxjs';
 
 @Component({
@@ -23,6 +24,7 @@ export class SearchEmbedded implements OnInit, OnDestroy {
     'https://www.youtube.com/watch?v=***********'];
   private changeDetector = inject(ChangeDetectorRef);
   private searchEmbeddedService = inject(SearchEmbeddedService);
+  private searchAnimationEmojiService = inject(SearchAnimationEmojiService);
 
   url: string = '';
 
@@ -31,7 +33,7 @@ export class SearchEmbedded implements OnInit, OnDestroy {
   placeholder = computed(() => this.placeholders[this.placeholderIndex()]);
 
   searching: boolean = false;
-  isDuplicates = signal<number[]>([]);
+  isDuplicates = signal<string[]>([]);
 
   ngOnInit(): void {
     this.placeholderTimerId = setInterval(() => this.placeholderIndex.update(index => (index + 1) % this.placeholders.length), 3000);
@@ -54,6 +56,7 @@ export class SearchEmbedded implements OnInit, OnDestroy {
     if (!request)
       return;
 
+    const animationEmojis = this.searchAnimationEmojiService.getEmojis();
     this.searching = true;
 
     this.searchEmbeddedService.search(request)
@@ -69,7 +72,7 @@ export class SearchEmbedded implements OnInit, OnDestroy {
           this.url = '';
           this.searching = false;
           if (response.postIds.length > 0) {
-            this.isDuplicates.set(response.postIds.map((_, i) => i));
+            this.isDuplicates.set(response.postIds.map((_, i) => animationEmojis[i % animationEmojis.length]));
             setTimeout(() => this.isDuplicates.set([]), 2500 * response.postIds.length);
           }
         }))
